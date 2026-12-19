@@ -246,7 +246,7 @@ export async function startMinecraftDiscordBot() {
             color: 0x5865F2,
             title: "MeluTiers｜Minecraftアカウント連携",
             description:
-              "MinecraftアカウントとDiscordアカウントを連携しましょう！\n\n" +
+              "マイクラとDiscordアカウントを連携しよう\n\n" +
               "**連携方法**\n" +
               "1. `melutiers.ddo.jp`で `/melutiers link` を実行\n" +
               "2. 表示された6文字のコードを確認\n" +
