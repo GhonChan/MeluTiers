@@ -12,12 +12,14 @@ import {
   ModalBuilder,
   TextInputBuilder,
   TextInputStyle,
-  MessageFlags
+  MessageFlags,
+  PermissionFlagsBits
 } from "discord.js";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const IGN_RE = /^[A-Za-z0-9_]{1,16}$/;
 const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const PANEL_MARKER = "MELUTIERS_MINECRAFT_LINK_PANEL_V1";
 
 function supabaseConfig() {
   const url = process.env.SUPABASE_URL;
@@ -186,14 +188,27 @@ export async function startMinecraftDiscordBot() {
     return;
   }
 
-  const command = new SlashCommandBuilder()
+  // 通常の連携コマンド
+  const linkCommand = new SlashCommandBuilder()
     .setName("minecraft-link")
     .setDescription("MinecraftアカウントをMeluTiersに連携");
 
+  // 常設パネル設置コマンド（サーバー管理者向け）
+  const panelCommand = new SlashCommandBuilder()
+    .setName("minecraft-link-panel")
+    .setDescription("このチャンネルにMinecraft連携パネルを設置")
+    .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild);
+
   const rest = new REST({ version: "10" }).setToken(token);
+
   await rest.put(
     Routes.applicationGuildCommands(applicationId, guildId),
-    { body: [command.toJSON()] }
+    {
+      body: [
+        linkCommand.toJSON(),
+        panelCommand.toJSON()
+      ]
+    }
   );
 
   const client = new Client({
@@ -202,7 +217,120 @@ export async function startMinecraftDiscordBot() {
 
   client.on("interactionCreate", async interaction => {
     try {
-      if (interaction.isChatInputCommand() && interaction.commandName === "minecraft-link") {
+      // 常設パネル設置コマンド
+      if (
+        interaction.isChatInputCommand() &&
+        interaction.commandName === "minecraft-link-panel"
+      ) {
+        const channel = interaction.channel;
+
+        if (
+          !channel ||
+          !channel.isTextBased() ||
+          typeof channel.send !== "function"
+        ) {
+          await interaction.reply({
+            content: "テキストチャンネルで実行してください。",
+            flags: MessageFlags.Ephemeral
+          });
+          return;
+        }
+
+        await interaction.deferReply({
+          flags: MessageFlags.Ephemeral
+        });
+
+        try {
+          // パネルの表示内容
+          const embed = {
+            color: 0x5865F2,
+            title: "MeluTiers｜Minecraftアカウント連携",
+            description:
+              "MinecraftアカウントとDiscordアカウントを連携しましょう！\n\n" +
+              "**連携方法**\n" +
+              "1. Minecraftサーバーで `/melutiers link` を実行\n" +
+              "2. 表示された6文字のコードを確認\n" +
+              "3. 下のボタンを押してコードを入力\n\n" +
+              "コードの有効期限は **3分間** です。",
+            footer: {
+              text: PANEL_MARKER
+            }
+          };
+
+          const button = new ButtonBuilder()
+            .setCustomId("mc_link_start")
+            .setLabel("Minecraftアカウントを連携する")
+            .setEmoji("🔗")
+            .setStyle(ButtonStyle.Primary);
+
+          const row = new ActionRowBuilder()
+            .addComponents(button);
+
+          // 既存のパネルを探す
+          const pinnedMessages = await channel.messages.fetchPinned();
+
+          let existing = pinnedMessages.find(message =>
+            message.author.id === client.user.id &&
+            message.embeds.some(embed =>
+              embed.footer?.text === PANEL_MARKER
+            )
+          );
+
+          // ピン留めされていない場合は直近のメッセージも確認
+          if (!existing) {
+            const recentMessages = await channel.messages.fetch({
+              limit: 50
+            });
+
+            existing = recentMessages.find(message =>
+              message.author.id === client.user.id &&
+              message.embeds.some(embed =>
+                embed.footer?.text === PANEL_MARKER
+              )
+            );
+          }
+
+          if (existing) {
+            await existing.edit({
+              embeds: [embed],
+              components: [row]
+            });
+
+            if (!existing.pinned) {
+              await existing.pin();
+            }
+
+            await interaction.editReply(
+              "既存のMinecraft連携パネルを更新してピン留めしました！"
+            );
+          } else {
+            const message = await channel.send({
+              embeds: [embed],
+              components: [row]
+            });
+
+            await message.pin();
+
+            await interaction.editReply(
+              "Minecraft連携パネルを設置してピン留めしました！"
+            );
+          }
+        } catch (error) {
+          console.error("[Minecraft link panel]", error);
+
+          await interaction.editReply(
+            "パネルの設置に失敗しました。Botのチャンネル権限を確認してください。"
+          );
+        }
+
+        return;
+      }
+
+      // 従来の連携コマンド
+      if (
+        interaction.isChatInputCommand() &&
+        interaction.commandName === "minecraft-link"
+      ) {
         const button = new ButtonBuilder()
           .setCustomId("mc_link_start")
           .setLabel("Minecraftアカウントを連携")
@@ -216,7 +344,11 @@ export async function startMinecraftDiscordBot() {
         return;
       }
 
-      if (interaction.isButton() && interaction.customId === "mc_link_start") {
+      // 連携ボタン
+      if (
+        interaction.isButton() &&
+        interaction.customId === "mc_link_start"
+      ) {
         const modal = new ModalBuilder()
           .setCustomId("mc_link_modal")
           .setTitle("Minecraftアカウント連携");
@@ -230,15 +362,27 @@ export async function startMinecraftDiscordBot() {
           .setRequired(true)
           .setStyle(TextInputStyle.Short);
 
-        modal.addComponents(new ActionRowBuilder().addComponents(input));
+        modal.addComponents(
+          new ActionRowBuilder().addComponents(input)
+        );
+
         await interaction.showModal(modal);
         return;
       }
 
-      if (interaction.isModalSubmit() && interaction.customId === "mc_link_modal") {
-        await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+      // コード入力後の処理
+      if (
+        interaction.isModalSubmit() &&
+        interaction.customId === "mc_link_modal"
+      ) {
+        await interaction.deferReply({
+          flags: MessageFlags.Ephemeral
+        });
 
-        const code = interaction.fields.getTextInputValue("link_code").trim().toUpperCase();
+        const code = interaction.fields
+          .getTextInputValue("link_code")
+          .trim()
+          .toUpperCase();
 
         if (!/^[A-Z0-9]{6}$/.test(code)) {
           await interaction.editReply("コードの形式が正しくありません。");
@@ -258,15 +402,22 @@ export async function startMinecraftDiscordBot() {
             `連携成功！\nMinecraft: **${result.minecraft_username}**\nこのDiscordアカウントとの連携が完了しました。`
           );
         } else if (result?.reason === "already_linked") {
-          await interaction.editReply("このDiscordアカウント、またはMinecraftアカウントは既に別のアカウントと連携されています。");
+          await interaction.editReply(
+            "このDiscordアカウント、またはMinecraftアカウントは既に別のアカウントと連携されています。"
+          );
         } else {
-          await interaction.editReply("コードが無効か、有効期限（3分）が切れています。Minecraftでコードを再発行してください。");
+          await interaction.editReply(
+            "コードが無効か、有効期限（3分）が切れています。Minecraftでコードを再発行してください。"
+          );
         }
       }
     } catch (error) {
       console.error("[Minecraft Discord bot]", error.message);
+
       if (interaction.deferred || interaction.replied) {
-        await interaction.editReply("処理中にエラーが発生しました。時間をおいて再度お試しください。").catch(() => {});
+        await interaction.editReply(
+          "処理中にエラーが発生しました。時間をおいて再度お試しください。"
+        ).catch(() => {});
       } else {
         await interaction.reply({
           content: "処理中にエラーが発生しました。",
