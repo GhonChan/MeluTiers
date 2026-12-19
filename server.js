@@ -1,9 +1,14 @@
+import {
+  registerMinecraftRoutes,
+  startMinecraftDiscordBot
+} from "./minecraft-linking.js";
 import express from "express";
 import dotenv from "dotenv";
 
 dotenv.config();
 
 const app = express();
+app.use(express.json());
 const PORT = Number(process.env.PORT || 3000);
 const TOKEN = process.env.DISCORD_BOT_TOKEN;
 const GUILD_ID = process.env.DISCORD_GUILD_ID || "1536397883618893896";
@@ -307,6 +312,7 @@ async function loadData(force = false) {
 }
 
 app.use(express.static("public"));
+registerMinecraftRoutes(app, { loadData });
 
 app.get("/api/rankings", async (req, res) => {
   try {
@@ -340,4 +346,8 @@ app.get("/api/player/:id", async (req, res) => {
 app.listen(PORT, () => {
   console.log(`JPTiers running at http://localhost:${PORT}`);
   diagnoseDiscordAccess();
+
+  startMinecraftDiscordBot().catch(error => {
+    console.error("[Minecraft linking] Discord bot startup failed:", error.message);
+  });
 });
