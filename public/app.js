@@ -371,12 +371,27 @@ function openProfile(id) {
     </div>
   `;
 
-  $("#modal").classList.remove("hidden");
+const modal = $("#modal");
+
+modal.classList.remove("hidden");
+modal.classList.remove("closing");
+
+requestAnimationFrame(() => {
+  modal.classList.add("show");
+});
 }
 
 document.addEventListener("click", (event) => {
   if (event.target.matches("[data-close]")) {
-    $("#modal").classList.add("hidden");
+    const modal = $("#modal");
+
+    modal.classList.remove("show");
+    modal.classList.add("closing");
+
+    setTimeout(() => {
+      modal.classList.add("hidden");
+      modal.classList.remove("closing");
+    }, 250);
   }
 });
 
