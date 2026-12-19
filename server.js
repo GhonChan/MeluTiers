@@ -126,6 +126,8 @@ const kits = [
     }
   },
   {
+
+  {
     key: "bejava-sword",
     name: "BEjava Sword",
     image: "/images/bejava-sword.png",
@@ -133,10 +135,22 @@ const kits = [
       HT1: "1536703157088817152", LT1: "1536703384260710534",
       HT2: "1536703183680962682", LT2: "1536703207148097616",
       HT3: "1536703288991424552", LT3: "1536703235891662888"
-      // HT4/LT4/HT5/LT5 were not supplied, so they are intentionally unconfigured.
+    }
+  },
+  {
+    key: "spearmace",
+    name: "SpearMace",
+    image: "/images/spearmace.png",
+    roles: {
+      HT1: "1581557668798009368", LT1: "1581557585729949739",
+      HT2: "1581557523675095111", LT2: "1581557466871635968",
+      HT3: "1581557397896437770", LT3: "1581557943113875608",
+      HT4: "1581557272029433897", LT4: "1581557191331151952",
+      HT5: "1581557070325354517", LT5: "1581556974225723473"
     }
   }
 ];
+
 
 let cache = { expiresAt: 0, data: null };
 
