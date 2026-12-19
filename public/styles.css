@@ -514,3 +514,34 @@ footer {
 .player-name small {
   color: #aab4c4 !important;
 }
+
+/* =========================
+   PROFILE MODAL ANIMATION
+========================= */
+
+#modal {
+  opacity: 0;
+  transition: opacity 250ms ease;
+}
+
+#modal.show {
+  opacity: 1;
+}
+
+#modal.closing {
+  opacity: 0;
+}
+
+/* プロフィール本体 */
+#modal .modal-content {
+  transform: translateY(18px) scale(0.97);
+  opacity: 0;
+  transition:
+    transform 250ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 250ms ease;
+}
+
+#modal.show .modal-content {
+  transform: translateY(0) scale(1);
+  opacity: 1;
+}
