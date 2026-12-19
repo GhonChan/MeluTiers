@@ -248,7 +248,7 @@ export async function startMinecraftDiscordBot() {
             description:
               "MinecraftアカウントとDiscordアカウントを連携しましょう！\n\n" +
               "**連携方法**\n" +
-              "1. Minecraftサーバーで `/melutiers link` を実行\n" +
+              "1. `melutiers.ddo.jp`で `/melutiers link` を実行\n" +
               "2. 表示された6文字のコードを確認\n" +
               "3. 下のボタンを押してコードを入力\n\n" +
               "コードの有効期限は **3分間** です。",
