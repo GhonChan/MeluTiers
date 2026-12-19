@@ -194,8 +194,8 @@ h1 span {
 }
 .table-head, .ranking-row {
   display: grid;
-  grid-template-columns: 48px minmax(220px, 1.25fr) 105px repeat(9, minmax(82px, 1fr));
-  min-width: 1150px;
+  grid-template-columns: 48px minmax(220px, 1.25fr) 105px repeat(10, minmax(82px, 1fr));
+  min-width: 1232px;
 }
 .table-head {
   color: #6f7685;
