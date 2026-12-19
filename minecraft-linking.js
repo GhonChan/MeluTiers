@@ -19,7 +19,7 @@ import {
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const IGN_RE = /^[A-Za-z0-9_]{1,16}$/;
 const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-const PANEL_MARKER = "MELUTIERS_MINECRAFT_LINK_PANEL_V1";
+const PANEL_MARKER = "　";
 
 function supabaseConfig() {
   const url = process.env.SUPABASE_URL;
