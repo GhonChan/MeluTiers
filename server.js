@@ -201,7 +201,32 @@ async function fetchAllMembers() {
 
   return members;
 }
+async function diagnoseDiscordAccess() {
+  try {
+    const bot = await discordFetch("/users/@me");
+    console.log(`[Check 1] Bot: ${bot.username} (${bot.id})`);
+  } catch (error) {
+    console.error("[Check 1] Bot authentication failed:", error.message);
+    return;
+  }
 
+  try {
+    const guild = await discordFetch(`/guilds/${GUILD_ID}`);
+    console.log(`[Check 2] Guild OK: ${guild.name} (${guild.id})`);
+  } catch (error) {
+    console.error("[Check 2] Guild access failed:", error.message);
+    return;
+  }
+
+  try {
+    const members = await discordFetch(
+      `/guilds/${GUILD_ID}/members?limit=1`
+    );
+    console.log(`[Check 3] Members OK: ${members.length}`);
+  } catch (error) {
+    console.error("[Check 3] Members access failed:", error.message);
+  }
+}
 function buildPlayer(member) {
   const roleSet = new Set(member.roles || []);
   const tiers = {};
@@ -301,4 +326,5 @@ app.get("/api/player/:id", async (req, res) => {
 
 app.listen(PORT, () => {
   console.log(`JPTiers running at http://localhost:${PORT}`);
+  diagnoseDiscordAccess();
 });
